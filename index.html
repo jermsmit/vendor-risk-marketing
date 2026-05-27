@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vendor Risk Assessment</title>
+  <meta name="description" content="A self-hosted vendor risk management application. Track risk scores, due diligence, reviews, and compliance documents across your vendor portfolio." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #0f1621;
+      --ink-mid:   #3d4a5c;
+      --ink-soft:  #6b7a91;
+      --rule:      #dde3ec;
+      --page:      #f7f8fb;
+      --white:     #ffffff;
+      --teal:      #0a7ea4;
+      --teal-dark: #075f7c;
+      --teal-pale: #e8f5fa;
+      --critical:  #c0392b;
+      --high:      #d35400;
+      --medium:    #b7950b;
+      --low:       #1a7a4a;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      color: var(--ink);
+      background: var(--white);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--rule);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-brand span { color: var(--teal); }
+    .nav-links { display: flex; align-items: center; gap: 2rem; }
+    .nav-links a {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink-mid);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--teal); }
+    .nav-cta {
+      background: var(--teal) !important;
+      color: var(--white) !important;
+      padding: 0.5rem 1.25rem !important;
+      border-radius: 6px;
+      transition: background 0.15s !important;
+    }
+    .nav-cta:hover { background: var(--teal-dark) !important; }
+
+    /* ── HERO ── */
+    .hero {
+      padding: 9rem 2rem 6rem;
+      max-width: 780px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .hero-label {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: var(--teal-pale);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 1.75rem;
+      opacity: 0;
+      animation: fadeUp 0.6s ease 0.1s forwards;
+    }
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.6s ease 0.2s forwards;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: var(--teal);
+    }
+    .hero p {
+      font-size: 1.125rem;
+      color: var(--ink-mid);
+      max-width: 560px;
+      margin: 0 auto 2.5rem;
+      font-weight: 300;
+      opacity: 0;
+      animation: fadeUp 0.6s ease 0.3s forwards;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp 0.6s ease 0.4s forwards;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--teal);
+      color: var(--white);
+      padding: 0.75rem 1.75rem;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .btn-primary:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: transparent;
+      color: var(--ink-mid);
+      padding: 0.75rem 1.75rem;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid var(--rule);
+      transition: border-color 0.15s, color 0.15s, transform 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--teal); color: var(--teal); transform: translateY(-1px); }
+
+    /* ── SCREENSHOT STRIP ── */
+    .screenshot-wrap {
+      max-width: 1100px;
+      margin: 0 auto 6rem;
+      padding: 0 2rem;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.5s forwards;
+    }
+    .screenshot-frame {
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(10,126,164,0.10), 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .screenshot-bar {
+      background: #f0f2f5;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-r { background: #ff6059; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #29c940; }
+    .url-bar {
+      flex: 1;
+      background: var(--white);
+      border-radius: 5px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+      margin-left: 0.5rem;
+    }
+    .screenshot-frame img {
+      width: 100%;
+      display: block;
+      background: #1a1d27;
+      min-height: 400px;
+      object-fit: cover;
+    }
+    .screenshot-placeholder {
+      background: linear-gradient(135deg, #0f1621 0%, #1a2535 50%, #0a7ea4 100%);
+      height: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.15);
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── SECTION SHELL ── */
+    section { padding: 5rem 2rem; }
+    .section-inner { max-width: 1060px; margin: 0 auto; }
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--ink);
+      margin-bottom: 1rem;
+    }
+    .section-sub {
+      font-size: 1rem;
+      color: var(--ink-mid);
+      font-weight: 300;
+      max-width: 560px;
+      margin-bottom: 3rem;
+    }
+
+    /* ── PROBLEM SECTION ── */
+    .problem { background: var(--page); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+    .problem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    .problem-points { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 2rem; }
+    .problem-point {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+    .problem-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: var(--white);
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .problem-point p { font-size: 0.9rem; color: var(--ink-mid); line-height: 1.55; }
+    .problem-point strong { color: var(--ink); font-weight: 600; }
+    .problem-quote {
+      background: var(--white);
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 2rem 2rem 1.5rem;
+    }
+    .problem-quote blockquote {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem;
+      line-height: 1.5;
+      color: var(--ink);
+      margin-bottom: 1rem;
+      font-style: italic;
+    }
+    .problem-quote cite {
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      font-style: normal;
+    }
+
+    /* ── FEATURES ── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .feature-card {
+      background: var(--white);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 1.75rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .feature-card:hover {
+      border-color: var(--teal);
+      box-shadow: 0 8px 24px rgba(10,126,164,0.08);
+    }
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--teal-pale);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .feature-icon svg { width: 20px; height: 20px; stroke: var(--teal); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .feature-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--ink); }
+    .feature-card p { font-size: 0.85rem; color: var(--ink-mid); line-height: 1.6; }
+
+    /* ── TIER SECTION ── */
+    .tiers { background: var(--ink); color: var(--white); }
+    .tiers .section-title { color: var(--white); }
+    .tiers .section-sub { color: rgba(255,255,255,0.55); }
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    .tier-card {
+      border-radius: 10px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .tier-card.critical { background: rgba(192,57,43,0.12); border-color: rgba(192,57,43,0.3); }
+    .tier-card.high     { background: rgba(211,84,0,0.12);  border-color: rgba(211,84,0,0.3); }
+    .tier-card.medium   { background: rgba(183,149,11,0.12); border-color: rgba(183,149,11,0.3); }
+    .tier-card.low      { background: rgba(26,122,74,0.12);  border-color: rgba(26,122,74,0.3); }
+    .tier-dot { width: 10px; height: 10px; border-radius: 50%; margin-bottom: 0.75rem; }
+    .critical .tier-dot { background: #e74c3c; }
+    .high     .tier-dot { background: #e67e22; }
+    .medium   .tier-dot { background: #f1c40f; }
+    .low      .tier-dot { background: #2ecc71; }
+    .tier-card h3 { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.4rem; }
+    .critical h3 { color: #e74c3c; }
+    .high     h3 { color: #e67e22; }
+    .medium   h3 { color: #f1c40f; }
+    .low      h3 { color: #2ecc71; }
+    .tier-score { font-size: 2rem; font-weight: 700; font-family: 'DM Serif Display', serif; color: var(--white); line-height: 1; margin-bottom: 0.5rem; }
+    .tier-card p { font-size: 0.8rem; color: rgba(255,255,255,0.5); line-height: 1.55; }
+
+    /* ── HOW IT WORKS ── */
+    .steps { background: var(--page); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+      position: relative;
+    }
+    .steps-grid::before {
+      content: '';
+      position: absolute;
+      top: 22px;
+      left: calc(12.5% + 22px);
+      right: calc(12.5% + 22px);
+      height: 1px;
+      background: var(--rule);
+    }
+    .step { position: relative; }
+    .step-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--white);
+      border: 2px solid var(--teal);
+      color: var(--teal);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+    .step h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--ink); }
+    .step p { font-size: 0.82rem; color: var(--ink-mid); line-height: 1.6; }
+
+    /* ── TECH SECTION ── */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: start;
+    }
+    .tech-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .tech-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.875rem;
+    }
+    .tech-row:last-child { border-bottom: none; }
+    .tech-label { color: var(--ink-soft); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .tech-value { color: var(--ink); font-weight: 500; }
+    .ownership-card {
+      background: var(--teal-pale);
+      border: 1px solid rgba(10,126,164,0.15);
+      border-radius: 10px;
+      padding: 2rem;
+    }
+    .ownership-card h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      color: var(--ink);
+      margin-bottom: 1rem;
+    }
+    .ownership-list { display: flex; flex-direction: column; gap: 0.65rem; }
+    .ownership-item { display: flex; align-items: flex-start; gap: 0.65rem; font-size: 0.875rem; color: var(--ink-mid); }
+    .check { color: var(--teal); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── ROLES ── */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .role-card {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 1.75rem;
+    }
+    .role-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .role-viewer .role-tag  { background: #f1f5f9; color: var(--ink-soft); }
+    .role-editor .role-tag  { background: #eff6ff; color: #1d4ed8; }
+    .role-admin  .role-tag  { background: #fef2f2; color: #b91c1c; }
+    .role-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .role-card p  { font-size: 0.85rem; color: var(--ink-mid); line-height: 1.6; }
+
+    /* ── CTA ── */
+    .cta-section {
+      background: var(--teal);
+      padding: 5rem 2rem;
+      text-align: center;
+    }
+    .cta-section h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      color: var(--white);
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+    .cta-section p {
+      color: rgba(255,255,255,0.75);
+      font-size: 1rem;
+      margin-bottom: 2.5rem;
+      font-weight: 300;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .btn-white {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--white);
+      color: var(--teal);
+      padding: 0.75rem 1.75rem;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-white:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+    .btn-outline-white {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: transparent;
+      color: var(--white);
+      padding: 0.75rem 1.75rem;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.5);
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .btn-outline-white:hover { border-color: var(--white); transform: translateY(-1px); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink);
+      color: rgba(255,255,255,0.4);
+      padding: 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+    footer a { color: rgba(255,255,255,0.55); text-decoration: none; }
+    footer a:hover { color: var(--white); }
+
+    /* ── DIVIDER ── */
+    hr { border: none; border-top: 1px solid var(--rule); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .problem-grid, .tech-grid { grid-template-columns: 1fr; }
+      .features-grid, .roles-grid { grid-template-columns: 1fr 1fr; }
+      .tier-grid { grid-template-columns: 1fr 1fr; }
+      .steps-grid { grid-template-columns: 1fr 1fr; }
+      .steps-grid::before { display: none; }
+    }
+    @media (max-width: 520px) {
+      .features-grid, .roles-grid, .tier-grid, .steps-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-brand">Vendor<span>Risk</span></a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#technology">Technology</a>
+      <a href="https://vrisks-demo.jermsmit.com/" target="_blank" rel="noopener">Live Demo</a>
+      <a href="https://calendly.com/jermalsmith" target="_blank" rel="noopener" class="nav-cta">Book a Call</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-label">Open Source / Self-Hosted</div>
+    <h1>Vendor risk management<br>done <em>properly.</em></h1>
+    <p>A production-grade application for tracking vendor risk scores, due diligence, review cycles, and compliance documents. Built to run on your own infrastructure, with your own data.</p>
+    <div class="hero-actions">
+      <a href="https://vrisks-demo.jermsmit.com/" target="_blank" rel="noopener" class="btn-primary">
+        View Live Demo
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+      <a href="https://calendly.com/jermalsmith" target="_blank" rel="noopener" class="btn-secondary">
+        Book a Call
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- SCREENSHOT -->
+  <div class="screenshot-wrap">
+    <div class="screenshot-frame">
+      <div class="screenshot-bar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <div class="url-bar">vrisks-demo.jermsmit.com</div>
+      </div>
+      <img src="docs/screenshots/dashboard.png" alt="Vendor Risk Assessment dashboard showing KPI cards, risk tier distribution chart, and vendor register" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+      <div class="screenshot-placeholder" style="display:none;">Dashboard Preview</div>
+    </div>
+  </div>
+
+  <!-- PROBLEM -->
+  <section class="problem" id="problem">
+    <div class="section-inner">
+      <div class="problem-grid">
+        <div>
+          <div class="section-label reveal">The Problem</div>
+          <h2 class="section-title reveal">Spreadsheets are not a risk program.</h2>
+          <div class="problem-points">
+            <div class="problem-point reveal">
+              <div class="problem-num">1</div>
+              <p><strong>No audit trail.</strong> When a vendor's risk status changes, there is no record of who changed it, when, or why.</p>
+            </div>
+            <div class="problem-point reveal">
+              <div class="problem-num">2</div>
+              <p><strong>Documents go missing.</strong> Certificates, contracts, and assessments scattered across drives and inboxes with no expiry tracking.</p>
+            </div>
+            <div class="problem-point reveal">
+              <div class="problem-num">3</div>
+              <p><strong>Reviews slip through.</strong> Without a structured review schedule, overdue assessments go unnoticed until an incident forces the question.</p>
+            </div>
+            <div class="problem-point reveal">
+              <div class="problem-num">4</div>
+              <p><strong>No consistent scoring.</strong> Different people assess the same vendor differently, making portfolio-level comparisons meaningless.</p>
+            </div>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="problem-quote">
+            <blockquote>"Most organizations know their vendor risk posture is a problem. The harder question is why they are still managing it in a spreadsheet two audits later."</blockquote>
+            <cite>Vendor Risk Assessment was built to answer that question with a practical, deployable solution.</cite>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="section-inner">
+      <div class="section-label reveal">Capabilities</div>
+      <h2 class="section-title reveal">Everything in one place.</h2>
+      <p class="section-sub reveal">Six core modules covering the full vendor risk lifecycle, from onboarding to ongoing oversight.</p>
+
+      <div class="features-grid">
+
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h3>Vendor Register</h3>
+          <p>Centralised catalog of all vendors with auto-assigned IDs, category classification, contract dates, contact records, and status tracking.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <h3>Risk Scoring</h3>
+          <p>Composite scoring across five configurable domains with adjustable weights. Every scoring event is preserved, giving you a full history and trend line for each vendor.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </div>
+          <h3>Due Diligence</h3>
+          <p>19 structured questions across 5 domains, fully configurable by admins. Per-vendor response tracking with completion progress shown at a glance.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <h3>Review Tracker</h3>
+          <p>Schedule vendor reviews with due dates and status management. Overdue reviews surface automatically on the dashboard so nothing falls through the gaps.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>Document Vault</h3>
+          <p>Drag-and-drop document upload per vendor with expiry date tracking. Documents expiring within 30 days are flagged on the dashboard before they become a compliance gap.</p>
+        </div>
+
+        <div class="feature-card reveal">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <h3>Audit Log</h3>
+          <p>Every write operation is recorded with user, timestamp, entity reference, and IP address. An immutable trail for auditors and internal governance reviews.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- TIER SYSTEM -->
+  <section class="tiers" id="tiers">
+    <div class="section-inner">
+      <div class="section-label reveal" style="color: rgba(255,255,255,0.4);">Risk Classification</div>
+      <h2 class="section-title reveal">Four tiers. Clear thresholds.</h2>
+      <p class="section-sub reveal">Composite scores are calculated from weighted domain scores and mapped to one of four tiers. Thresholds are configurable by administrators to match your organization's risk appetite.</p>
+
+      <div class="tier-grid">
+        <div class="tier-card critical reveal">
+          <div class="tier-dot"></div>
+          <h3>Critical</h3>
+          <div class="tier-score">4.0+</div>
+          <p>Immediate attention required. Remediation plan and escalation path expected.</p>
+        </div>
+        <div class="tier-card high reveal">
+          <div class="tier-dot"></div>
+          <h3>High</h3>
+          <div class="tier-score">3.0+</div>
+          <p>Elevated risk. Active monitoring and documented mitigation controls required.</p>
+        </div>
+        <div class="tier-card medium reveal">
+          <div class="tier-dot"></div>
+          <h3>Medium</h3>
+          <div class="tier-score">2.0+</div>
+          <p>Moderate risk. Annual review cycle and standard due diligence expected.</p>
+        </div>
+        <div class="tier-card low reveal">
+          <div class="tier-dot"></div>
+          <h3>Low</h3>
+          <div class="tier-score">&lt;2.0</div>
+          <p>Minimal risk exposure. Lightweight monitoring on a standard review cadence.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="steps" id="how-it-works">
+    <div class="section-inner">
+      <div class="section-label reveal">Process</div>
+      <h2 class="section-title reveal">Up and running in an afternoon.</h2>
+      <p class="section-sub reveal">A single installer script handles everything on Ubuntu. No containers required, no cloud account needed.</p>
+
+      <div class="steps-grid">
+        <div class="step reveal">
+          <div class="step-num">1</div>
+          <h3>Install</h3>
+          <p>Run the installer on any Ubuntu server. Node.js, PostgreSQL, and all dependencies are handled automatically.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">2</div>
+          <h3>Configure</h3>
+          <p>Set your domain weights, tier thresholds, and due diligence questions from the admin panel. Defaults are production-ready out of the box.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">3</div>
+          <h3>Import</h3>
+          <p>Bulk import your existing vendor list from an XLSX or CSV file. Each row is validated before anything is committed.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">4</div>
+          <h3>Operate</h3>
+          <p>Score vendors, complete due diligence, schedule reviews, and track documents. The dashboard surfaces what needs attention.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECHNOLOGY -->
+  <section id="technology">
+    <div class="section-inner">
+      <div class="section-label reveal">Under the Hood</div>
+      <h2 class="section-title reveal">Built on a modern, maintainable stack.</h2>
+      <p class="section-sub reveal">No proprietary runtimes. No vendor lock-in. Standard technologies that any capable engineer can maintain and extend.</p>
+
+      <div class="tech-grid">
+        <div class="reveal">
+          <div class="tech-list">
+            <div class="tech-row"><span class="tech-label">Frontend</span><span class="tech-value">React 18, Vite, TanStack Query</span></div>
+            <div class="tech-row"><span class="tech-label">Backend</span><span class="tech-value">Node.js 20, Express, Prisma ORM</span></div>
+            <div class="tech-row"><span class="tech-label">Database</span><span class="tech-value">PostgreSQL 16</span></div>
+            <div class="tech-row"><span class="tech-label">Auth</span><span class="tech-value">JWT with rotating refresh tokens</span></div>
+            <div class="tech-row"><span class="tech-label">Runtime</span><span class="tech-value">tsx — TypeScript, no compile step</span></div>
+            <div class="tech-row"><span class="tech-label">Service</span><span class="tech-value">systemd — auto-starts on boot</span></div>
+            <div class="tech-row"><span class="tech-label">Port</span><span class="tech-value">8082, nginx-compatible</span></div>
+            <div class="tech-row"><span class="tech-label">Deployment</span><span class="tech-value">Bare metal or Docker Compose</span></div>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="ownership-card">
+            <h3>Your infrastructure. Your data.</h3>
+            <div class="ownership-list">
+              <div class="ownership-item"><span class="check">+</span><span>All data stays on servers you control. Nothing leaves your environment.</span></div>
+              <div class="ownership-item"><span class="check">+</span><span>No per-seat SaaS fees. Deploy to as many users as your server supports.</span></div>
+              <div class="ownership-item"><span class="check">+</span><span>Automated database backup before every update. One command to roll back.</span></div>
+              <div class="ownership-item"><span class="check">+</span><span>Dark and light theme. Runs cleanly behind an nginx reverse proxy.</span></div>
+              <div class="ownership-item"><span class="check">+</span><span>SSO-ready with OAuth2 and SAML 2.0 provider stubs in the admin panel.</span></div>
+              <div class="ownership-item"><span class="check">+</span><span>Read-only public access. Authentication required only for writes.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section style="background: var(--page); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);">
+    <div class="section-inner">
+      <div class="section-label reveal">Access Control</div>
+      <h2 class="section-title reveal">Three roles. Sensible defaults.</h2>
+      <p class="section-sub reveal">Granular access control without the complexity. Assign roles manually or promote SSO users from the admin panel.</p>
+
+      <div class="roles-grid">
+        <div class="role-card role-viewer reveal">
+          <div class="role-tag">Viewer</div>
+          <h3>Read-only access</h3>
+          <p>Can browse the full vendor register, review scores, due diligence responses, and documents. No authentication required for this level — the application is read-accessible by default.</p>
+        </div>
+        <div class="role-card role-editor reveal">
+          <div class="role-tag">Editor</div>
+          <h3>Full operational access</h3>
+          <p>Can create and update vendors, submit risk scores, complete due diligence responses, schedule reviews, upload documents, and import vendor lists. The day-to-day working role.</p>
+        </div>
+        <div class="role-card role-admin reveal">
+          <div class="role-tag">Admin</div>
+          <h3>Full administrative access</h3>
+          <p>Everything an Editor can do, plus user management, identity provider configuration, scoring weight and tier threshold configuration, and access to the immutable audit log.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="section-inner">
+      <h2 class="reveal">See it running. Ask anything.</h2>
+      <p class="reveal">The live demo is seeded with sample vendors across all four risk tiers. Book a call if you want to talk through deployment, customization, or what it would take to make this work for your organization.</p>
+      <div class="cta-actions reveal">
+        <a href="https://vrisks-demo.jermsmit.com/" target="_blank" rel="noopener" class="btn-white">
+          View Live Demo
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+        <a href="https://calendly.com/jermalsmith" target="_blank" rel="noopener" class="btn-outline-white">
+          Book a Call
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>Vendor Risk Assessment &nbsp;|&nbsp; Built by <a href="https://github.com/jermsmit" target="_blank" rel="noopener">Jermal Smith</a> &nbsp;|&nbsp; <a href="https://vrisks-demo.jermsmit.com/" target="_blank" rel="noopener">Live Demo</a> &nbsp;|&nbsp; <a href="https://calendly.com/jermalsmith" target="_blank" rel="noopener">Book a Call</a></p>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>
